@@ -1,62 +1,17 @@
 import os
+import sys
 from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivy.lang import Builder
 from kivy.factory import Factory
+from kivy.core.window import Window
+from kivy.logger import Logger
 from db_manager import DatabaseManager
-import views # This imports and registers our screen classes
+
+# Fix Android keyboard overlapping inputs
+Window.softinput_mode = "below_target"
 
 KV = '''
-MDScreenManager:
-    MDScreen:
-        name: "main"
-        MDBoxLayout:
-            orientation: "vertical"
-            
-            MDTopAppBar:
-                title: "Wealth Manager"
-                elevation: 4
-                
-            MDBottomNavigation:
-                panel_color: app.theme_cls.bg_light
-                selected_color_background: app.theme_cls.primary_color
-                text_color_active: app.theme_cls.primary_color
-                
-                MDBottomNavigationItem:
-                    name: "screen_dashboard"
-                    text: "Dashboard"
-                    icon: "view-dashboard"
-                    on_tab_press: dashboard_screen.load_data()
-                    
-                    DashboardScreen:
-                        id: dashboard_screen
-                        
-                MDBottomNavigationItem:
-                    name: "screen_ledger"
-                    text: "Ledger"
-                    icon: "book-open-outline"
-                    on_tab_press: ledger_screen.load_transactions()
-                    
-                    LedgerScreen:
-                        id: ledger_screen
-                        
-                MDBottomNavigationItem:
-                    name: "screen_equity"
-                    text: "Equity"
-                    icon: "chart-line"
-                    
-                    EquityScreen:
-                        id: equity_screen
-                        
-                MDBottomNavigationItem:
-                    name: "screen_projects"
-                    text: "Projects"
-                    icon: "home-city"
-                    on_tab_press: projects_screen.load_projects()
-                    
-                    ProjectsScreen:
-                        id: projects_screen
-
 <DashboardScreen>:
     MDScrollView:
         MDBoxLayout:
@@ -72,6 +27,7 @@ MDScreenManager:
                 height: "140dp"
                 elevation: 2
                 radius: [24, 24, 24, 24]
+                on_release: root.show_adjustment_dialog()
                 MDBoxLayout:
                     orientation: "vertical"
                     MDLabel:
@@ -196,7 +152,54 @@ MDScreenManager:
             icon: "plus"
             md_bg_color: app.theme_cls.primary_color
             pos_hint: {"center_x": .85, "center_y": .12}
-            on_release: self.show_add_equity_dialog()
+            on_release: root.show_add_equity_dialog()
+
+<LoginScreen>:
+    MDBoxLayout:
+        orientation: "vertical"
+        padding: "48dp"
+        spacing: "24dp"
+        
+        MDIcon:
+            icon: "shield-lock"
+            halign: "center"
+            font_size: "80sp"
+            theme_text_color: "Custom"
+            text_color: app.theme_cls.primary_color
+            
+        MDLabel:
+            id: login_label
+            text: "Enter PIN to Access"
+            halign: "center"
+            font_style: "H6"
+            
+        MDTextField:
+            id: pin_field
+            hint_text: "Four-digit PIN"
+            password: True
+            input_filter: "int"
+            max_text_length: 4
+            halign: "center"
+            font_size: "24sp"
+            on_text_validate: root.verify_pin()
+            
+        MDRaisedButton:
+            text: "UNLOCK"
+            pos_hint: {"center_x": .5}
+            on_release: root.verify_pin()
+
+<AdjustmentDialogContent>:
+    orientation: "vertical"
+    spacing: "12dp"
+    size_hint_y: None
+    height: "120dp"
+    
+    MDTextField:
+        id: amount
+        hint_text: "Adjustment Amount (e.g. 50000)"
+        helper_text: "Use negative for liabilities"
+        helper_text_mode: "on_focus"
+        input_filter: "float"
 
 <AddEquityDialogContent>:
     orientation: "vertical"
@@ -244,7 +247,7 @@ MDScreenManager:
             icon: "plus"
             md_bg_color: app.theme_cls.primary_color
             pos_hint: {"center_x": .85, "center_y": .12}
-            on_release: self.show_add_project_dialog()
+            on_release: root.show_add_project_dialog()
 
 <AddProjectExpenseDialogContent>:
     orientation: "vertical"
@@ -326,7 +329,63 @@ MDScreenManager:
         MDLabel:
             text: "Income"
             adaptive_width: True
+
+MDScreenManager:
+    id: screen_manager
+    LoginScreen:
+        name: "login"
+    MDScreen:
+        name: "main"
+        MDBoxLayout:
+            orientation: "vertical"
+            
+            MDTopAppBar:
+                title: "Wealth Manager"
+                elevation: 4
+                
+            MDBottomNavigation:
+                panel_color: app.theme_cls.bg_light
+                selected_color_background: app.theme_cls.primary_color
+                text_color_active: app.theme_cls.primary_color
+                
+                MDBottomNavigationItem:
+                    name: "screen_dashboard"
+                    text: "Dashboard"
+                    icon: "view-dashboard"
+                    on_tab_press: dashboard_screen.load_data()
+                    
+                    DashboardScreen:
+                        id: dashboard_screen
+                        
+                MDBottomNavigationItem:
+                    name: "screen_ledger"
+                    text: "Ledger"
+                    icon: "book-open-outline"
+                    on_tab_press: ledger_screen.load_transactions()
+                    
+                    LedgerScreen:
+                        id: ledger_screen
+                        
+                MDBottomNavigationItem:
+                    name: "screen_equity"
+                    text: "Equity"
+                    icon: "chart-line"
+                    
+                    EquityScreen:
+                        id: equity_screen
+                        
+                MDBottomNavigationItem:
+                    name: "screen_projects"
+                    text: "Projects"
+                    icon: "home-city"
+                    on_tab_press: projects_screen.load_projects()
+                    
+                    ProjectsScreen:
+                        id: projects_screen
 '''
+
+class AdjustmentDialogContent(MDBoxLayout):
+    pass
 
 class AddEquityDialogContent(MDBoxLayout):
     pass
@@ -342,12 +401,43 @@ class AddTransactionDialogContent(MDBoxLayout):
 
 class WealthManagerApp(MDApp):
     dialog = None
+    db = None
 
     def build(self):
+        Logger.info("WealthMgr: Starting build process")
+        # Initialize Database in a safe location
+        db_path = os.path.join(self.user_data_dir, 'wealth_manager_v2.db')
+        source_dir = os.path.dirname(os.path.abspath(__file__))
+        schema_path = os.path.join(source_dir, 'schema.sql')
+        
+        Logger.info(f"WealthMgr: DB Path: {db_path}")
+        Logger.info(f"WealthMgr: Schema Path: {schema_path}")
+        
+        try:
+            self.db = DatabaseManager(db_name=db_path, schema_path=schema_path)
+        except Exception as e:
+            Logger.error(f"WealthMgr: Database initialization failed: {e}")
+            # Fallback for desktop testing
+            self.db = DatabaseManager(db_name='wealth_manager_v2.db', schema_path='schema.sql')
+
         self.theme_cls.primary_palette = "Indigo"
         self.theme_cls.theme_style = "Light"
-        # DatabaseManager is already initialized as a global in views.py
+        
+        # Delayed import of views to avoid circularity
+        import views
+        
         return Builder.load_string(KV)
+
+    def on_start(self):
+        try:
+            pin = self.db.get_setting('user_pin')
+            if pin:
+                self.root.current = "login"
+            else:
+                self.root.current = "main"
+        except Exception as e:
+            Logger.error(f"WealthMgr: on_start failed: {e}")
+            self.root.current = "main"
 
     def show_add_dialog(self):
         from kivymd.uix.button import MDFlatButton, MDRaisedButton
@@ -379,8 +469,7 @@ class WealthManagerApp(MDApp):
         tx_type = "expense" if content.ids.expense_radio.active else "income"
         
         if category and amount:
-            # Call views.py logic to handle DB and refresh
-            if hasattr(self.root, 'ids'):
+            if hasattr(self.root, 'ids') and 'ledger_screen' in self.root.ids:
                 self.root.ids.ledger_screen.add_transaction(category, amount, tx_type, notes)
             self.dialog.dismiss()
 
@@ -412,13 +501,9 @@ class WealthManagerApp(MDApp):
         notes = content.ids.notes.text
         
         if category and amount:
-            if hasattr(self.root, 'ids'):
+            if hasattr(self.root, 'ids') and 'projects_screen' in self.root.ids:
                 self.root.ids.projects_screen.add_project_expense(project_id, category, amount, notes)
             self.dialog.dismiss()
 
 if __name__ == "__main__":
-    # OS Environment setup for Android crashes
-    os.environ['KIVY_NO_CONFIG'] = '1'
-    os.environ['KIVY_NO_FILELOG'] = '1'
-    os.environ['KIVY_NO_CONSOLELOG'] = '1'
     WealthManagerApp().run()
