@@ -66,51 +66,74 @@ MDScreenManager:
             adaptive_height: True
             
             MDCard:
-                orientation: "vertical"
+                orientation: "horizontal"
                 padding: "20dp"
                 size_hint_y: None
                 height: "140dp"
                 elevation: 2
                 radius: [24, 24, 24, 24]
-                MDLabel:
-                    text: "Total Net Worth"
-                    theme_text_color: "Secondary"
-                    font_style: "Subtitle2"
-                MDLabel:
-                    text: root.net_worth
-                    font_style: "H4"
-                    bold: True
+                MDBoxLayout:
+                    orientation: "vertical"
+                    MDLabel:
+                        text: "Total Net Worth"
+                        theme_text_color: "Secondary"
+                        font_style: "Subtitle2"
+                    MDLabel:
+                        text: root.net_worth
+                        font_style: "H4"
+                        bold: True
+                MDIcon:
+                    icon: "bank"
+                    font_size: "48sp"
+                    theme_text_color: "Custom"
+                    text_color: app.theme_cls.primary_color
+                    pos_hint: {"center_y": .5}
                     
             MDCard:
-                orientation: "vertical"
+                orientation: "horizontal"
                 padding: "20dp"
                 size_hint_y: None
                 height: "120dp"
                 elevation: 2
                 radius: [24, 24, 24, 24]
-                MDLabel:
-                    text: "Liquid Budget (INR)"
-                    theme_text_color: "Secondary"
-                    font_style: "Subtitle2"
-                MDLabel:
-                    text: root.liquid_budget
-                    font_style: "H5"
+                MDBoxLayout:
+                    orientation: "vertical"
+                    MDLabel:
+                        text: "Liquid Budget (INR)"
+                        theme_text_color: "Secondary"
+                        font_style: "Subtitle2"
+                    MDLabel:
+                        text: root.liquid_budget
+                        font_style: "H5"
+                MDIcon:
+                    icon: "cash-multiple"
+                    font_size: "42sp"
+                    theme_text_color: "Custom"
+                    text_color: 0, 0.7, 0, 1
+                    pos_hint: {"center_y": .5}
                     
             MDCard:
-                orientation: "vertical"
+                orientation: "horizontal"
                 padding: "20dp"
                 size_hint_y: None
                 height: "120dp"
                 elevation: 2
                 radius: [24, 24, 24, 24]
-                MDLabel:
-                    text: "Monthly Expenses"
-                    theme_text_color: "Secondary"
-                    font_style: "Subtitle2"
-                MDLabel:
-                    text: root.monthly_expenses
-                    font_style: "H5"
+                MDBoxLayout:
+                    orientation: "vertical"
+                    MDLabel:
+                        text: "Monthly Expenses"
+                        theme_text_color: "Secondary"
+                        font_style: "Subtitle2"
+                    MDLabel:
+                        text: root.monthly_expenses
+                        font_style: "H5"
+                        theme_text_color: "Error"
+                MDIcon:
+                    icon: "trending-down"
+                    font_size: "42sp"
                     theme_text_color: "Error"
+                    pos_hint: {"center_y": .5}
                     
             MDLabel:
                 text: "Recent Spends"
@@ -148,9 +171,52 @@ MDScreenManager:
             on_release: app.show_add_dialog()
 
 <EquityScreen>:
-    MDLabel:
-        text: "Equity Tracking Coming Soon"
-        halign: "center"
+    MDFloatLayout:
+        MDBoxLayout:
+            orientation: "vertical"
+            padding: "16dp"
+            spacing: "8dp"
+            MDLabel:
+                text: "Equity Portfolio"
+                font_style: "H5"
+                bold: True
+                size_hint_y: None
+                height: "50dp"
+            
+            MDScrollView:
+                MDBoxLayout:
+                    id: equity_list
+                    orientation: "vertical"
+                    adaptive_height: True
+                    spacing: "12dp"
+            
+            Widget: # Spacer
+            
+        MDFloatingActionButton:
+            icon: "plus"
+            md_bg_color: app.theme_cls.primary_color
+            pos_hint: {"center_x": .85, "center_y": .12}
+            on_release: self.show_add_equity_dialog()
+
+<AddEquityDialogContent>:
+    orientation: "vertical"
+    spacing: "12dp"
+    size_hint_y: None
+    height: "220dp"
+
+    MDTextField:
+        id: ticker
+        hint_text: "Stock Ticker (e.g. REC)"
+    
+    MDTextField:
+        id: buy_price
+        hint_text: "Avg Buy Price"
+        input_filter: "float"
+
+    MDTextField:
+        id: quantity
+        hint_text: "Quantity"
+        input_filter: "int"
 
 <ProjectsScreen>:
     MDFloatLayout:
@@ -261,6 +327,9 @@ MDScreenManager:
             text: "Income"
             adaptive_width: True
 '''
+
+class AddEquityDialogContent(MDBoxLayout):
+    pass
 
 class AddProjectDialogContent(MDBoxLayout):
     pass

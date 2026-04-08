@@ -113,6 +113,15 @@ class DatabaseManager:
     def get_equities(self):
         return self.execute_query("SELECT * FROM equity_portfolio", fetch=True)
 
+    def add_equity(self, ticker, avg_buy_price, quantity):
+        return self.execute_query(
+            "INSERT INTO equity_portfolio (ticker, avg_buy_price, quantity) VALUES (?, ?, ?)",
+            (ticker, avg_buy_price, quantity)
+        )
+
+    def delete_equity(self, ticker):
+        return self.execute_query("DELETE FROM equity_portfolio WHERE ticker = ?", (ticker,))
+
     def get_projects(self):
         return self.execute_query("SELECT * FROM capital_projects", fetch=True)
         
@@ -141,3 +150,13 @@ class DatabaseManager:
             "INSERT INTO capital_projects (project_name, description, budget) VALUES (?, ?, ?)",
             (name, description, budget)
         )
+
+    def update_project(self, project_id, name, description, budget):
+        return self.execute_query(
+            "UPDATE capital_projects SET project_name = ?, description = ?, budget = ? WHERE id = ?",
+            (name, description, budget, project_id)
+        )
+
+    def delete_project(self, project_id):
+        # We should also handle related project_expenses, but we'll stick to simple deletion for now
+        return self.execute_query("DELETE FROM capital_projects WHERE id = ?", (project_id,))
