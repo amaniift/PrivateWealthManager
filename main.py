@@ -1,0 +1,355 @@
+import os
+from kivymd.app import MDApp
+from kivymd.uix.boxlayout import MDBoxLayout
+from kivy.lang import Builder
+from kivy.factory import Factory
+from db_manager import DatabaseManager
+import views # This imports and registers our screen classes
+
+KV = '''
+MDScreenManager:
+    MDScreen:
+        name: "main"
+        MDBoxLayout:
+            orientation: "vertical"
+            
+            MDTopAppBar:
+                title: "Wealth Manager"
+                elevation: 4
+                
+            MDBottomNavigation:
+                panel_color: app.theme_cls.bg_light
+                selected_color_background: app.theme_cls.primary_color
+                text_color_active: app.theme_cls.primary_color
+                
+                MDBottomNavigationItem:
+                    name: "screen_dashboard"
+                    text: "Dashboard"
+                    icon: "view-dashboard"
+                    on_tab_press: dashboard_screen.load_data()
+                    
+                    DashboardScreen:
+                        id: dashboard_screen
+                        
+                MDBottomNavigationItem:
+                    name: "screen_ledger"
+                    text: "Ledger"
+                    icon: "book-open-outline"
+                    on_tab_press: ledger_screen.load_transactions()
+                    
+                    LedgerScreen:
+                        id: ledger_screen
+                        
+                MDBottomNavigationItem:
+                    name: "screen_equity"
+                    text: "Equity"
+                    icon: "chart-line"
+                    
+                    EquityScreen:
+                        id: equity_screen
+                        
+                MDBottomNavigationItem:
+                    name: "screen_projects"
+                    text: "Projects"
+                    icon: "home-city"
+                    on_tab_press: projects_screen.load_projects()
+                    
+                    ProjectsScreen:
+                        id: projects_screen
+
+<DashboardScreen>:
+    MDScrollView:
+        MDBoxLayout:
+            orientation: "vertical"
+            padding: "16dp"
+            spacing: "16dp"
+            adaptive_height: True
+            
+            MDCard:
+                orientation: "vertical"
+                padding: "20dp"
+                size_hint_y: None
+                height: "140dp"
+                elevation: 2
+                radius: [24, 24, 24, 24]
+                MDLabel:
+                    text: "Total Net Worth"
+                    theme_text_color: "Secondary"
+                    font_style: "Subtitle2"
+                MDLabel:
+                    text: root.net_worth
+                    font_style: "H4"
+                    bold: True
+                    
+            MDCard:
+                orientation: "vertical"
+                padding: "20dp"
+                size_hint_y: None
+                height: "120dp"
+                elevation: 2
+                radius: [24, 24, 24, 24]
+                MDLabel:
+                    text: "Liquid Budget (INR)"
+                    theme_text_color: "Secondary"
+                    font_style: "Subtitle2"
+                MDLabel:
+                    text: root.liquid_budget
+                    font_style: "H5"
+                    
+            MDCard:
+                orientation: "vertical"
+                padding: "20dp"
+                size_hint_y: None
+                height: "120dp"
+                elevation: 2
+                radius: [24, 24, 24, 24]
+                MDLabel:
+                    text: "Monthly Expenses"
+                    theme_text_color: "Secondary"
+                    font_style: "Subtitle2"
+                MDLabel:
+                    text: root.monthly_expenses
+                    font_style: "H5"
+                    theme_text_color: "Error"
+                    
+            MDLabel:
+                text: "Recent Spends"
+                font_style: "H6"
+                bold: True
+                size_hint_y: None
+                height: "40dp"
+                padding: ["8dp", 0]
+                
+            MDCard:
+                orientation: "vertical"
+                elevation: 1
+                padding: "4dp"
+                radius: [16, 16, 16, 16]
+                adaptive_height: True
+                MDList:
+                    id: recent_spends
+                    
+            Widget: # Bottom padding
+                size_hint_y: None
+                height: "80dp"
+
+<LedgerScreen>:
+    MDFloatLayout:
+        MDBoxLayout:
+            orientation: "vertical"
+            MDScrollView:
+                MDList:
+                    id: container
+
+        MDFloatingActionButton:
+            icon: "plus"
+            md_bg_color: app.theme_cls.primary_color
+            pos_hint: {"center_x": .85, "center_y": .12}
+            on_release: app.show_add_dialog()
+
+<EquityScreen>:
+    MDLabel:
+        text: "Equity Tracking Coming Soon"
+        halign: "center"
+
+<ProjectsScreen>:
+    MDFloatLayout:
+        MDBoxLayout:
+            orientation: "vertical"
+            padding: "16dp"
+            spacing: "16dp"
+            MDLabel:
+                text: "Capital Projects"
+                font_style: "H5"
+                bold: True
+                size_hint_y: None
+                height: "50dp"
+                
+            MDScrollView:
+                MDBoxLayout:
+                    id: project_list
+                    orientation: "vertical"
+                    adaptive_height: True
+                    spacing: "16dp"
+            
+            Widget: # Spacer
+            
+        MDFloatingActionButton:
+            icon: "plus"
+            md_bg_color: app.theme_cls.primary_color
+            pos_hint: {"center_x": .85, "center_y": .12}
+            on_release: self.show_add_project_dialog()
+
+<AddProjectExpenseDialogContent>:
+    orientation: "vertical"
+    spacing: "12dp"
+    size_hint_y: None
+    height: "220dp"
+
+    MDTextField:
+        id: category
+        hint_text: "Expense Category (e.g. Cement)"
+    
+    MDTextField:
+        id: amount
+        hint_text: "Amount"
+        input_filter: "float"
+
+    MDTextField:
+        id: notes
+        hint_text: "Notes (Optional)"
+
+<AddProjectDialogContent>:
+    orientation: "vertical"
+    spacing: "12dp"
+    size_hint_y: None
+    height: "240dp"
+
+    MDTextField:
+        id: name
+        hint_text: "Project Name"
+    
+    MDTextField:
+        id: description
+        hint_text: "Description (Detailed)"
+
+    MDTextField:
+        id: budget
+        hint_text: "Total Budget"
+        input_filter: "float"
+
+<AddTransactionDialogContent>:
+    orientation: "vertical"
+    spacing: "12dp"
+    size_hint_y: None
+    height: "280dp"
+
+    MDTextField:
+        id: category
+        hint_text: "Category (e.g. Coffee)"
+    
+    MDTextField:
+        id: amount
+        hint_text: "Amount"
+        input_filter: "float"
+
+    MDTextField:
+        id: notes
+        hint_text: "Notes (Optional)"
+
+    MDBoxLayout:
+        adaptive_height: True
+        spacing: "8dp"
+        MDLabel:
+            text: "Type:"
+            adaptive_width: True
+        MDCheckbox:
+            group: "type"
+            id: expense_radio
+            active: True
+            size_hint: None, None
+            size: "32dp", "32dp"
+        MDLabel:
+            text: "Expense"
+            adaptive_width: True
+        MDCheckbox:
+            group: "type"
+            id: income_radio
+            size_hint: None, None
+            size: "32dp", "32dp"
+        MDLabel:
+            text: "Income"
+            adaptive_width: True
+'''
+
+class AddProjectDialogContent(MDBoxLayout):
+    pass
+
+class AddProjectExpenseDialogContent(MDBoxLayout):
+    pass
+
+class AddTransactionDialogContent(MDBoxLayout):
+    pass
+
+class WealthManagerApp(MDApp):
+    dialog = None
+
+    def build(self):
+        self.theme_cls.primary_palette = "Indigo"
+        self.theme_cls.theme_style = "Light"
+        # DatabaseManager is already initialized as a global in views.py
+        return Builder.load_string(KV)
+
+    def show_add_dialog(self):
+        from kivymd.uix.button import MDFlatButton, MDRaisedButton
+        from kivymd.uix.dialog import MDDialog
+        
+        content = AddTransactionDialogContent()
+        self.dialog = MDDialog(
+            title="Add Transaction",
+            type="custom",
+            content_cls=content,
+            buttons=[
+                MDFlatButton(
+                    text="CANCEL",
+                    text_color=self.theme_cls.primary_color,
+                    on_release=lambda x: self.dialog.dismiss()
+                ),
+                MDRaisedButton(
+                    text="ADD",
+                    on_release=lambda x: self.save_transaction(content)
+                ),
+            ],
+        )
+        self.dialog.open()
+
+    def save_transaction(self, content):
+        category = content.ids.category.text
+        amount = content.ids.amount.text
+        notes = content.ids.notes.text
+        tx_type = "expense" if content.ids.expense_radio.active else "income"
+        
+        if category and amount:
+            # Call views.py logic to handle DB and refresh
+            if hasattr(self.root, 'ids'):
+                self.root.ids.ledger_screen.add_transaction(category, amount, tx_type, notes)
+            self.dialog.dismiss()
+
+    def show_project_expense_dialog(self, project_id, project_name):
+        from kivymd.uix.button import MDFlatButton, MDRaisedButton
+        from kivymd.uix.dialog import MDDialog
+        
+        content = AddProjectExpenseDialogContent()
+        self.dialog = MDDialog(
+            title=f"Add Expense: {project_name}",
+            type="custom",
+            content_cls=content,
+            buttons=[
+                MDFlatButton(
+                    text="CANCEL",
+                    on_release=lambda x: self.dialog.dismiss()
+                ),
+                MDRaisedButton(
+                    text="ADD",
+                    on_release=lambda x: self.confirm_project_expense(project_id, content)
+                ),
+            ],
+        )
+        self.dialog.open()
+
+    def confirm_project_expense(self, project_id, content):
+        category = content.ids.category.text
+        amount = content.ids.amount.text
+        notes = content.ids.notes.text
+        
+        if category and amount:
+            if hasattr(self.root, 'ids'):
+                self.root.ids.projects_screen.add_project_expense(project_id, category, amount, notes)
+            self.dialog.dismiss()
+
+if __name__ == "__main__":
+    # OS Environment setup for Android crashes
+    os.environ['KIVY_NO_CONFIG'] = '1'
+    os.environ['KIVY_NO_FILELOG'] = '1'
+    os.environ['KIVY_NO_CONSOLELOG'] = '1'
+    WealthManagerApp().run()
